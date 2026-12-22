@@ -231,12 +231,4 @@ The test suite verifies:
 
 ---
 
-## Interview Quick-Notes (How to Explain This Project)
 
-1. **Why `UniqueConstraint` on `(date, vessel, region)`?** Prevents duplicate daily entries for the same vessel in the same region directly at the PostgreSQL level, while the serializer returns a friendly `400` error message first.
-2. **Why `on_delete=models.PROTECT` on ForeignKeys?** Prevents accidentally deleting a vessel or region that still has historical performance records; `exceptions.py` catches `ProtectedError` and returns a clean `409 Conflict` JSON error.
-3. **How does `select_related('vessel', 'region')` help?** It performs a single SQL `JOIN` instead of N+1 queries when serializing `vessel_name` and `region_name`.
-4. **How are daily sums calculated?** Using Django ORM aggregation:
-   `queryset.values('date').annotate(total_hire_rate=Sum('hire_rate'), total_market_rate=Sum('market_rate'), record_count=Count('id')).order_by('date')`
-   which compiles to a SQL `GROUP BY date` query inside PostgreSQL.
-5. **How is Role-Based Access Control (RBAC) enforced?** `TokenAuthentication` identifies the user, `UserProfile.role` stores `OFFICE_ADMIN` vs `OFFICE_USER`, and `IsOfficeAdminOrReadOnly` allows `GET/HEAD/OPTIONS` for both roles while restricting write methods (`POST/PUT/PATCH/DELETE`) strictly to `OFFICE_ADMIN`.
